@@ -77,9 +77,35 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
     </div>
   </div>
   <div class="chips" id="cChips"></div>
+  <style>
+  .vib{background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;margin-top:18px}
+  .vib h3{margin:0 0 4px;font-size:18px}
+  .vib p{margin:0 0 10px;color:var(--mute);font-size:13px}
+  .pats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pats button{padding:6px 4px;min-height:56px;line-height:1.25;font-size:14px}
+  .pats button small{display:block;color:var(--mute);font-size:12px}
+  .pats button[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+  .vrow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .vrow label{flex:1 1 140px;font-size:14px}
+  .vrow input[type=range]{flex:2 1 160px;min-height:30px;padding:0;border:0;background:none;accent-color:var(--acc)}
+  .vrow output{width:64px;text-align:right;font-size:14px}
+  #vNote{color:var(--acc);font-size:13px;margin-top:8px}
+  </style>
+  <div class="vib">
+    <h3>振動の設定</h3>
+    <p>タイマーとアラームの時間になると、この震え方で知らせます</p>
+    <div class="pats" id="vPats"></div>
+    <div id="vCustom" style="display:none">
+      <div class="vrow"><label for="vOn">震える長さ</label><input type="range" id="vOn" min="100" max="3000" step="100"><output id="vOnO" class="num"></output></div>
+      <div class="vrow"><label for="vOff">休む長さ</label><input type="range" id="vOff" min="100" max="3000" step="100"><output id="vOffO" class="num"></output></div>
+    </div>
+    <div class="vrow"><label for="vLen">止めるまでの時間</label><select id="vLen"><option value="0">止めるまで続ける</option><option value="10">10秒</option><option value="30">30秒</option><option value="60">1分</option><option value="180">3分</option></select></div>
+    <div class="vrow"><button class="pri" id="vTry" style="flex:1">振動テスト（5秒）</button></div>
+    <div id="vNote"></div>
+  </div>
   <div class="set">
     <label>画面を点滅させて知らせる<small></small><select id="sFlash"><option value="soft">やさしく</option><option value="strong">はっきり</option></select></label>
-    <label><span>振動でも知らせる（Android）<small>Androidはこのページだけで振動します</small></span><input type="checkbox" class="sw" id="sVib" checked></label>
+    <label><span>振動で知らせる<small>Android、またはiPhoneの振動対応ブラウザ（Brrrowserなど）で開いたときに震えます</small></span><input type="checkbox" class="sw" id="sVib" checked></label>
     <label><span>iPhoneで振動させる<small>iPhoneの「ショートカット」アプリと連携して振動させます（最初に1回だけ準備が必要）</small></span><input type="checkbox" class="sw" id="sLink"></label>
     <div class="vonly" style="padding:4px 0 12px">
       <div class="row" style="margin-bottom:10px"><span style="font-size:14px">ショートカット名</span><input id="sName" style="flex:1 1 140px;width:auto;text-align:left" value="しずか振動"></div>
@@ -209,7 +235,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const W=['日','月','火','水','木','金','土'];
 const C=289;
-let S={tab:'clock',flash:'soft',vib:true,h24:true,sec:true,alarms:[],tDur:300000,tLeft:300000,tEndAt:0,tLabel:'',swStart:0,swAcc:0,laps:[],link:false,name:'しずか振動'};
+let S={tab:'clock',flash:'soft',vib:true,h24:true,sec:true,alarms:[],tDur:300000,tLeft:300000,tEndAt:0,tLabel:'',swStart:0,swAcc:0,laps:[],link:false,name:'しずか振動',vp:'ring',vOn:1000,vOff:600,vLen:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('shizuka')||'{}'))}catch(e){}
 const hd=window.claude?.hot?.data;if(hd&&hd.S)Object.assign(S,hd.S);
 const save=()=>{try{localStorage.setItem('shizuka',JSON.stringify(S))}catch(e){}};
@@ -248,10 +274,24 @@ $('bDim').onclick=()=>{const on=$('dim').style.display!=='block';$('dim').style.
 $('bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('bFull').textContent='全画面不可'}};
 
 /* お知らせ（音なし） */
-let vibT=null;
-const alertOn=(title,msg)=>{$('alT').textContent=title;$('alM').textContent=msg||'';const a=$('alert');a.className='on '+S.flash;
-  if(S.vib&&navigator.vibrate){const v=()=>{try{navigator.vibrate([400,200,400,200,400])}catch(e){}};v();clearInterval(vibT);vibT=setInterval(v,2500)}};
-$('alStop').onclick=()=>{$('alert').className='';clearInterval(vibT);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}};
+/* 振動パターン */
+const PATS=[['ring','着信','ブーン…ブーン',[1000,600]],['call2','着信（2回）','ブーンブーン…',[800,250,800,1300]],['long','長く強め','ブーーーン',[2500,400]],['alarm','アラーム','ブッブッブッ',[300,150,300,150,300,900]],['heart','鼓動','ドクン、ドクン',[120,120,220,900]],['tap','控えめ','トン…トン',[150,1350]],['sos','SOS','・・・－－－・・・',[150,150,150,150,150,400,500,200,500,200,500,400,150,150,150,150,150,1200]],['wave','だんだん強く','短→長',[100,500,300,400,600,300,1000,800]],['custom','自分で作る','長さを調整',null]];
+const cyc=()=>{const p=PATS.find(x=>x[0]===S.vp)||PATS[0];return p[3]||[S.vOn,S.vOff]};
+let vibT=null,vibEnd=null;
+const vibStop=()=>{clearInterval(vibT);clearTimeout(vibEnd);vibT=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}};
+const vibStart=sec=>{vibStop();if(!navigator.vibrate)return false;const c=cyc(),T=c.reduce((a,b)=>a+b,0);const v=()=>{try{navigator.vibrate(c)}catch(e){}};v();vibT=setInterval(v,T);if(sec>0)vibEnd=setTimeout(vibStop,sec*1000);return true};
+$('vPats').innerHTML=PATS.map(([k,n,d])=>`<button data-p="${k}">${n}<small>${d}</small></button>`).join('');
+const vDraw=()=>{document.querySelectorAll('#vPats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.vp));$('vCustom').style.display=S.vp==='custom'?'block':'none';$('vOn').value=S.vOn;$('vOff').value=S.vOff;$('vOnO').textContent=(S.vOn/1000).toFixed(1)+'秒';$('vOffO').textContent=(S.vOff/1000).toFixed(1)+'秒';$('vLen').value=String(S.vLen)};
+$('vPats').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.vp=b.dataset.p;save();vDraw();vibStart(3)};
+$('vOn').oninput=e=>{S.vOn=+e.target.value;save();vDraw()};
+$('vOff').oninput=e=>{S.vOff=+e.target.value;save();vDraw()};
+$('vOn').onchange=$('vOff').onchange=()=>vibStart(4);
+$('vLen').onchange=e=>{S.vLen=+e.target.value;save()};
+$('vTry').onclick=()=>{if(vibT){vibStop();$('vTry').textContent='振動テスト（5秒）';return}if(vibStart(5)){$('vTry').textContent='テストを止める';setTimeout(()=>{$('vTry').textContent='振動テスト（5秒）'},5000)}};
+if(!navigator.vibrate)$('vNote').textContent='このブラウザは振動に対応していません。iPhoneはBrrrowserなどの振動対応ブラウザで開くか、下の「iPhoneで振動させる」（ショートカット連携）を使ってください。';
+vDraw();
+const alertOn=(title,msg)=>{$('alT').textContent=title;$('alM').textContent=msg||'';const a=$('alert');a.className='on '+S.flash;if(S.vib)vibStart(S.vLen)};
+$('alStop').onclick=()=>{$('alert').className='';vibStop()};
 
 /* 時計 */
 const fmtClock=d=>{let h=d.getHours(),ap='';if(!S.h24){ap=h<12?'午前 ':'午後 ';h=h%12||12}return{ap,h,m:pad(d.getMinutes()),s:pad(d.getSeconds())}};
