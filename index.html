@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しずか時計</title>
+<meta name="claude:search" content="音を一切鳴らさない時計アプリ。大きな時刻表示、タイマー、アラーム、ストップウォッチを備え、知らせは画面の点滅と振動だけで行い、iPhoneではショートカットアプリと連携して振動を予約できる。電車や病院など音を出せない場所向けのサイレント時計、マナーモード用タイマー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f0f7,#15111b);--card:light-dark(#ffffff,#221b2b);--line:light-dark(#e2d9ea,#352b40);--ink:light-dark(#1b1422,#f2edf6);--mute:light-dark(#6d6377,#a99db5);--acc:#ff6f4f;--sup:light-dark(#5b3f8c,#b79cf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.pri{background:var(--acc);border-color:var(--acc);color:#1a0c08;font-weight:700}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:2px solid var(--sup);color:var(--sup);padding:0 14px;text-decoration:none;font-weight:700}
+.vonly{display:none}body.vlink .vonly{display:revert}body.vlink a.btn.vonly{display:inline-flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;max-width:760px;margin:0 auto;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;line-height:1.1}
+.mute-badge{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tools button{padding:0 12px;font-size:14px}
+.tools button[aria-pressed=true]{background:var(--sup);border-color:var(--sup);color:var(--bg)}
+</style>
+<header>
+  <h1>しずか時計</h1>
+  <span class="mute-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>音は一切鳴りません</span>
+  <div class="tools">
+    <button id="bWake" aria-pressed="false" title="画面を消さない">画面ON</button>
+    <button id="bDim" aria-pressed="false" title="暗くする">暗く</button>
+    <button id="bFull" title="全画面">全画面</button>
+  </div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:8px 16px 110px}
+.view{display:none}.view.on{display:block}
+.face{display:grid;place-items:center;padding:18px 0 8px;position:relative}
+.ring{width:min(78vw,380px);aspect-ratio:1;position:relative;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .tr{stroke:var(--line)}.ring .pg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.big{font-size:clamp(64px,19vw,112px);font-weight:500;line-height:1}
+.big small{font-size:.36em;color:var(--mute);font-weight:300;margin-left:4px}
+.sub{color:var(--mute);font-size:17px;text-align:center;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+.chip b{color:var(--acc)}
+.set{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 16px;margin-top:18px}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set label:last-child{border:0}
+.set small{display:block;color:var(--mute);font-size:13px}
+.sw{appearance:none;width:52px;height:30px;min-height:0;border-radius:99px;background:var(--line);position:relative;padding:0;border:0;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{left:25px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+</style>
+<main>
+<section class="view on" id="v-clock">
+  <div class="face">
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+      <div>
+        <div class="big num" id="cTime">--:--</div>
+        <div class="sub" id="cDate"></div>
+      </div>
+    </div>
+  </div>
+  <div class="chips" id="cChips"></div>
+  <div class="set">
+    <label>画面を点滅させて知らせる<small></small><select id="sFlash"><option value="soft">やさしく</option><option value="strong">はっきり</option></select></label>
+    <label><span>振動でも知らせる（Android）<small>Androidはこのページだけで振動します</small></span><input type="checkbox" class="sw" id="sVib" checked></label>
+    <label><span>iPhoneで振動させる<small>iPhoneの「ショートカット」アプリと連携して振動させます（最初に1回だけ準備が必要）</small></span><input type="checkbox" class="sw" id="sLink"></label>
+    <div class="vonly" style="padding:4px 0 12px">
+      <div class="row" style="margin-bottom:10px"><span style="font-size:14px">ショートカット名</span><input id="sName" style="flex:1 1 140px;width:auto;text-align:left" value="しずか振動"></div>
+      <div class="row"><a class="btn" id="vTest" href="#">3秒後に振動テスト</a></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">ショートカットの準備（最初に1回）</summary>
+        <ol style="padding-left:1.3em;margin:6px 0;font-size:15px">
+          <li>iPhoneの「ショートカット」アプリを開き、右上の「＋」で新規作成。名前を「<b>しずか振動</b>」にする</li>
+          <li>アクション「<b>待機</b>」を追加し、秒数の欄をタップして「<b>ショートカットの入力</b>」を選ぶ</li>
+          <li>アクション「<b>繰り返す</b>」を追加し、回数を<b>10</b>にする（震える長さ。好みで変更可）</li>
+          <li>「繰り返す」の中に「<b>デバイスを振動</b>」と「<b>待機</b>（1秒）」を入れる</li>
+          <li>完成。上の「3秒後に振動テスト」で震えれば準備OK</li>
+        </ol>
+        <small style="color:var(--mute)">振動予約を押すとショートカットアプリが開いて待機が始まります。振動するまでショートカットの実行を止めないでください。画面をロックすると止まることがあるので、長い時間は「画面ON」と合わせて使ってください。</small>
+      </details>
+    </div>
+    <label><span>24時間表示</span><input type="checkbox" class="sw" id="s24" checked></label>
+    <label><span>秒を表示</span><input type="checkbox" class="sw" id="sSec" checked></label>
+  </div>
+  <p class="sub" style="font-size:13px">タイマーとアラームはこのページを開いている間だけ動きます。「画面ON」を押すと画面が消えにくくなります。</p>
+</section>
+
+<style>
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.ctl button{flex:1 1 120px;max-width:200px;font-size:17px;min-height:54px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid button{padding:0 4px;font-size:15px}
+h2{font-size:15px;color:var(--mute);margin:20px 0 8px;font-weight:700}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{width:84px;text-align:center}
+</style>
+<section class="view" id="v-timer">
+  <div class="face">
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="tRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="0"/></svg>
+      <div>
+        <div class="big num" id="tDisp">05:00</div>
+        <div class="sub" id="tEnd">&nbsp;</div>
+      </div>
+    </div>
+  </div>
+  <div class="ctl">
+    <button class="pri" id="tGo">スタート</button>
+    <button id="tReset">リセット</button>
+  </div>
+  <div class="ctl vonly" style="margin-top:-4px"><a class="btn vonly" id="tVib" href="#" style="flex:1 1 240px;max-width:420px;min-height:54px">振動予約つきでスタート</a></div>
+  <h2>時間を足す</h2>
+  <div class="grid" id="tAdd"></div>
+  <h2>よく使う時間</h2>
+  <div class="grid" id="tPre"></div>
+  <h2>自分で決める</h2>
+  <div class="row">
+    <input id="tMin" type="number" inputmode="numeric" min="0" max="999" value="5" aria-label="分"><span>分</span>
+    <input id="tSecIn" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="秒"><span>秒</span>
+    <input id="tLabel" placeholder="メモ（例：降りる駅）" style="flex:1 1 160px;width:auto;text-align:left">
+    <button id="tSet">セット</button>
+  </div>
+</section>
+
+<style>
+.alist{display:grid;gap:10px;margin-top:10px}
+.al{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.al .t{font-size:38px;font-weight:500;line-height:1}
+.al .m{flex:1;font-size:14px;color:var(--mute)}
+.al .m b{display:block;color:var(--ink);font-size:15px}
+.al.off .t{opacity:.4}
+.al .del{border:0;background:none;color:var(--mute);padding:0 8px}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+</style>
+<section class="view" id="v-alarm">
+  <h2>アラームを追加</h2>
+  <form class="row" id="aForm">
+    <input type="time" id="aTime" required style="width:130px">
+    <input id="aLabel" placeholder="メモ（例：薬の時間）" style="flex:1 1 160px;width:auto;text-align:left">
+    <button class="pri">追加</button>
+  </form>
+  <h2>アラーム一覧</h2>
+  <div class="alist" id="aList"></div>
+</section>
+
+<style>
+.laps{margin-top:8px;border-top:1px solid var(--line)}
+.lap{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line);font-size:17px}
+.lap span:first-child{color:var(--mute)}
+.lap.best span:last-child{color:var(--sup);font-weight:700}
+.lap.worst span:last-child{color:var(--acc)}
+</style>
+<section class="view" id="v-sw">
+  <div class="face" style="padding:40px 0 20px">
+    <div class="big num" id="swDisp">00:00<small>.00</small></div>
+  </div>
+  <div class="ctl">
+    <button class="pri" id="swGo">スタート</button>
+    <button id="swLap">リセット</button>
+  </div>
+  <div class="laps" id="swLaps"></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);padding:6px 0;min-height:56px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--acc);font-weight:700}
+#dim{position:fixed;inset:0;background:#000;opacity:.6;pointer-events:none;display:none;z-index:8}
+#alert{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#1a0c08;color:#fff}
+#alert.on{display:flex}
+#alert.soft{animation:soft 1.6s ease-in-out infinite}
+#alert.strong{animation:strong .5s steps(1) infinite}
+@keyframes soft{0%,100%{background:#2a1410}50%{background:#ff6f4f}}
+@keyframes strong{0%{background:#ff6f4f}50%{background:#fff3ee}}
+#alert.strong{color:#1a0c08}
+#alert h3{font-size:clamp(40px,12vw,72px);margin:0;line-height:1.1}
+#alert p{font-size:20px;margin:0;font-weight:700}
+#alert button{min-height:72px;min-width:220px;font-size:22px;font-weight:700;border-radius:999px;background:#fff;color:#1a0c08;border:0}
+</style>
+<nav id="nav"></nav>
+<div id="dim"></div>
+<div id="alert" role="alertdialog" aria-live="assertive">
+  <h3 id="alT">時間です</h3>
+  <p id="alM"></p>
+  <button id="alStop">止める</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const W=['日','月','火','水','木','金','土'];
+const C=289;
+let S={tab:'clock',flash:'soft',vib:true,h24:true,sec:true,alarms:[],tDur:300000,tLeft:300000,tEndAt:0,tLabel:'',swStart:0,swAcc:0,laps:[],link:false,name:'しずか振動'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('shizuka')||'{}'))}catch(e){}
+const hd=window.claude?.hot?.data;if(hd&&hd.S)Object.assign(S,hd.S);
+const save=()=>{try{localStorage.setItem('shizuka',JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({S}));
+
+/* ナビ */
+const tabs=[['clock','時計','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],['timer','タイマー','<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6"/>'],['alarm','アラーム','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 4 2 6M20 4l2 2"/>'],['sw','ストップウォッチ','<circle cx="12" cy="14" r="8"/><path d="M12 14l3-3M10 2h4M12 2v4"/>']];
+$('nav').innerHTML=tabs.map(([k,n,p])=>`<button data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${p}</svg>${n}</button>`).join('');
+const show=t=>{S.tab=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));save()};
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+
+/* 設定 */
+$('sFlash').value=S.flash;$('sVib').checked=S.vib;$('s24').checked=S.h24;$('sSec').checked=S.sec;
+$('sFlash').onchange=e=>{S.flash=e.target.value;save()};
+$('sVib').onchange=e=>{S.vib=e.target.checked;save()};
+$('s24').onchange=e=>{S.h24=e.target.checked;save()};
+$('sSec').onchange=e=>{S.sec=e.target.checked;save()};
+/* iPhone振動（ショートカット連携） */
+const back=/github\.io$/.test(location.hostname)?'&x-success='+encodeURIComponent(location.href.split('#')[0]):'';
+const vUrl=sec=>'shortcuts://x-callback-url/run-shortcut?name='+encodeURIComponent(S.name||'しずか振動')+'&input=text&text='+Math.max(0,Math.round(sec))+back;
+const vApply=()=>{document.body.classList.toggle('vlink',S.link);$('vTest').href=vUrl(3)};
+$('sLink').checked=S.link;$('sName').value=S.name;
+$('sLink').onchange=e=>{S.link=e.target.checked;save();vApply();aDraw()};
+$('sName').oninput=e=>{S.name=e.target.value.trim();save();vApply()};
+vApply();
+/* iPhoneのタップ時の手応え（Safari 18以降） */
+const hk=document.createElement('label');hk.style.cssText='position:absolute;left:-9999px';hk.innerHTML='<input type="checkbox" switch>';document.body.appendChild(hk);
+document.addEventListener('click',e=>{if(e.target.closest('button,a.btn')){try{hk.click()}catch(x){}}},true);
+
+/* 画面ON・暗く・全画面 */
+let lock=null;
+const wake=async on=>{try{if(on){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{if(!document.hidden)$('bWake').setAttribute('aria-pressed','false')})}else{await lock?.release();lock=null}$('bWake').setAttribute('aria-pressed',String(!!lock))}catch(e){$('bWake').textContent='画面ON不可';$('bWake').setAttribute('aria-pressed','false')}};
+$('bWake').onclick=()=>wake(!lock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('bWake').getAttribute('aria-pressed')==='true'&&!lock)wake(true);tick()});
+$('bDim').onclick=()=>{const on=$('dim').style.display!=='block';$('dim').style.display=on?'block':'none';$('bDim').setAttribute('aria-pressed',on)};
+$('bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('bFull').textContent='全画面不可'}};
+
+/* お知らせ（音なし） */
+let vibT=null;
+const alertOn=(title,msg)=>{$('alT').textContent=title;$('alM').textContent=msg||'';const a=$('alert');a.className='on '+S.flash;
+  if(S.vib&&navigator.vibrate){const v=()=>{try{navigator.vibrate([400,200,400,200,400])}catch(e){}};v();clearInterval(vibT);vibT=setInterval(v,2500)}};
+$('alStop').onclick=()=>{$('alert').className='';clearInterval(vibT);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}};
+
+/* 時計 */
+const fmtClock=d=>{let h=d.getHours(),ap='';if(!S.h24){ap=h<12?'午前 ':'午後 ';h=h%12||12}return{ap,h,m:pad(d.getMinutes()),s:pad(d.getSeconds())}};
+const left=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h}時間${m%60}分`:`${m}分`};
+const nextAlarm=now=>{let best=null;for(const a of S.alarms){if(!a.on)continue;const [h,m]=a.time.split(':').map(Number);const t=new Date(now);t.setHours(h,m,0,0);if(t<=now)t.setDate(t.getDate()+1);if(!best||t<best.t)best={t,a}}return best};
+
+/* タイマー */
+const tRun=()=>S.tEndAt>0;
+const tRemain=()=>tRun()?Math.max(0,S.tEndAt-Date.now()):S.tLeft;
+const fmtDur=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}:${pad(m)}:${pad(s%60)}`:`${pad(m)}:${pad(s%60)}`};
+const tDraw=()=>{const r=tRemain();$('tDisp').textContent=fmtDur(r);$('tRing').style.strokeDashoffset=C*(1-(S.tDur?r/S.tDur:0));
+  $('tGo').textContent=tRun()?'一時停止':(S.tLeft<S.tDur&&S.tLeft>0?'再開':'スタート');
+  $('tVib').href=vUrl(r/1000);$('tVib').textContent=tRun()?'残り時間で振動予約':'振動予約つきでスタート';const e=tRun()?new Date(S.tEndAt):null;$('tEnd').textContent=e?`${pad(e.getHours())}:${pad(e.getMinutes())} に終了${S.tLabel?'・'+S.tLabel:''}`:(S.tLabel||'\u00a0')};
+const tSet=(ms,label)=>{S.tEndAt=0;S.tDur=S.tLeft=Math.max(1000,ms);if(label!==undefined)S.tLabel=label;save();tDraw()};
+$('tGo').onclick=()=>{if(tRun()){S.tLeft=tRemain();S.tEndAt=0}else{if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft}save();tDraw()};
+$('tVib').onclick=()=>{if(!tRun()){if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft;save();tDraw()}};
+$('tReset').onclick=()=>{S.tEndAt=0;S.tLeft=S.tDur;save();tDraw()};
+const adds=[['+30秒',30],['+1分',60],['+5分',300],['+10分',600]];
+$('tAdd').innerHTML=adds.map(([n,s])=>`<button data-s="${s}">${n}</button>`).join('');
+$('tAdd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ms=+b.dataset.s*1000;if(tRun()){S.tEndAt+=ms;S.tDur+=ms}else{S.tLeft+=ms;S.tDur=Math.max(S.tDur,S.tLeft)}save();tDraw()};
+const pres=[1,3,5,10,15,20,30,45,60,90,120,180];
+$('tPre').innerHTML=pres.map(m=>`<button data-m="${m}">${m>=60?(m/60)+'時間':m+'分'}</button>`).join('');
+$('tPre').onclick=e=>{const b=e.target.closest('button');if(b)tSet(+b.dataset.m*60000,'')};
+$('tSet').onclick=()=>tSet(((+$('tMin').value||0)*60+(+$('tSecIn').value||0))*1000,$('tLabel').value.trim());
+
+/* アラーム */
+const aDraw=()=>{const L=$('aList');if(!S.alarms.length){L.innerHTML='<div class="empty">まだアラームはありません</div>';return}
+  const now=new Date();L.innerHTML='';
+  S.alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(a=>{const [h,m]=a.time.split(':').map(Number);const t=new Date(now);t.setHours(h,m,0,0);if(t<=now)t.setDate(t.getDate()+1);
+    const el=document.createElement('div');el.className='al'+(a.on?'':' off');
+    el.innerHTML=`<div class="t num"></div><div class="m"><b></b><span></span></div><a class="btn vonly" style="padding:0 10px;font-size:14px">振動予約</a><input type="checkbox" class="sw" aria-label="オン・オフ"><button class="del" aria-label="削除">✕</button>`;
+    el.querySelector('.t').textContent=a.time;el.querySelector('b').textContent=a.label||'アラーム';el.querySelector('span').textContent=a.on?'あと'+left(t-now):'オフ';
+    const va=el.querySelector('a');va.href=vUrl((t-Date.now())/1000);va.onclick=()=>{va.href=vUrl((t-Date.now())/1000)};const c=el.querySelector('input');c.checked=a.on;c.onchange=()=>{a.on=c.checked;a.last='';save();aDraw()};
+    el.querySelector('.del').onclick=()=>{S.alarms=S.alarms.filter(x=>x!==a);save();aDraw()};L.appendChild(el)})};
+$('aForm').addEventListener('submit',e=>{e.preventDefault();const t=$('aTime').value;if(!t)return;S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true,last:''});$('aLabel').value='';save();aDraw()});
+
+/* ストップウォッチ */
+const swEl=()=>S.swAcc+(S.swStart?Date.now()-S.swStart:0);
+const fmtSw=ms=>{const cs=Math.floor(ms/10)%100,s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return`${h?h+':'+pad(m):pad(m)}:${pad(s%60)}<small>.${pad(cs)}</small>`};
+const swBtns=()=>{$('swGo').textContent=S.swStart?'ストップ':(S.swAcc?'再開':'スタート');$('swLap').textContent=S.swStart?'ラップ':'リセット'};
+const lapsDraw=()=>{const d=S.laps.map((t,i)=>t-(S.laps[i-1]||0));const mx=Math.max(...d),mn=Math.min(...d);
+  $('swLaps').innerHTML=d.map((x,i)=>`<div class="lap num${d.length>2&&x===mn?' best':''}${d.length>2&&x===mx?' worst':''}"><span>ラップ ${i+1}</span><span>${fmtSw(x).replace(/<\/?small>/g,'')}</span></div>`).reverse().join('')};
+$('swGo').onclick=()=>{if(S.swStart){S.swAcc+=Date.now()-S.swStart;S.swStart=0}else S.swStart=Date.now();save();swBtns()};
+$('swLap').onclick=()=>{if(S.swStart)S.laps.push(swEl());else{S.swAcc=0;S.laps=[]}save();swBtns();lapsDraw()};
+
+/* 毎フレーム */
+let lastMin=-1;
+function tick(){const now=new Date();const c=fmtClock(now);
+  $('cTime').innerHTML=`${c.ap?'<small style="margin:0 4px 0 0">'+c.ap.trim()+'</small>':''}${c.h}:${c.m}${S.sec?'<small>'+c.s+'</small>':''}`;
+  $('cDate').textContent=`${now.getMonth()+1}月${now.getDate()}日（${W[now.getDay()]}）`;
+  $('secRing').style.strokeDashoffset=C*(1-(now.getSeconds()+now.getMilliseconds()/1000)/60);
+  const ch=[];const na=nextAlarm(now);if(na)ch.push(`アラーム <b class="num">${na.a.time}</b>（あと${left(na.t-now)}）`);
+  if(tRun())ch.push(`タイマー残り <b class="num">${fmtDur(tRemain())}</b>`);if(S.swStart)ch.push('ストップウォッチ計測中');
+  $('cChips').innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join('');
+  if(S.tab==='timer'||tRun())tDraw();
+  if(S.tab==='sw')$('swDisp').innerHTML=fmtSw(swEl());
+  if(tRun()&&tRemain()<=0){const lb=S.tLabel;S.tEndAt=0;S.tLeft=0;save();tDraw();alertOn('タイマー終了',lb||fmtDur(S.tDur)+' が経ちました')}
+  const key=now.toDateString()+' ';const hm=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  for(const a of S.alarms){if(a.on&&a.time===hm&&a.last!==key+hm){a.last=key+hm;save();alertOn(a.time,a.label||'アラームの時間です')}}
+  if(now.getMinutes()!==lastMin){lastMin=now.getMinutes();if(S.tab==='alarm')aDraw()}
+}
+const loop=()=>{tick();requestAnimationFrame(loop)};
+show(S.tab);aDraw();tDraw();swBtns();lapsDraw();
+const nt=new Date(Date.now()+600000);$('aTime').value=`${pad(nt.getHours())}:${pad(nt.getMinutes())}`;
+loop();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
