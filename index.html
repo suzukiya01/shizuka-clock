@@ -79,6 +79,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
     </div>
   </div>
   <div class="chips" id="cChips"></div>
+  <div class="cat"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <style>
   .vib{background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;margin-top:18px}
   .vib h3{margin:0 0 4px;font-size:18px}
@@ -130,6 +131,17 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 </section>
 
 <style>
+.cat{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px auto 0;max-width:420px}
+.cat img{width:min(56vw,230px);height:auto;transform-origin:70% 80%}
+.cat .say{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 14px;font-size:15px;font-weight:700;opacity:0;transform:translateY(4px);transition:opacity .3s ease-out,transform .3s ease-out;min-height:40px}
+.cat .say.on{opacity:1;transform:none}
+.cat .say::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:inherit;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.cat.awake img{animation:wake .4s ease-out 4}
+@keyframes wake{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}70%{transform:rotate(4deg)}}
+#alert .cat .say{background:#fff;color:#1a0c08;border-color:#fff}
+#alert .cat img{width:min(56vw,240px)}
+</style>
+<style>
 .ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}
 .ctl button{flex:1 1 120px;max-width:200px;font-size:17px;min-height:54px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -148,6 +160,7 @@ h2{font-size:15px;color:var(--mute);margin:20px 0 8px;font-weight:700}
       </div>
     </div>
   </div>
+  <div class="cat"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <div class="ctl">
     <button class="pri" id="tGo">スタート</button>
     <button id="tReset">リセット</button>
@@ -228,9 +241,11 @@ nav button[aria-current=true]{color:var(--acc);font-weight:700}
 <div id="alert" role="alertdialog" aria-live="assertive">
   <h3 id="alT">時間です</h3>
   <p id="alM"></p>
+  <div class="cat" id="alCat"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <button id="alStop">止める</button>
 </div>
 
+<script src="cat.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -292,9 +307,18 @@ $('vLen').onchange=e=>{S.vLen=+e.target.value;save()};
 $('vTry').onclick=()=>{if(vibT){vibStop();$('vTry').textContent='振動テスト（5秒）';return}if(vibStart(5)){$('vTry').textContent='テストを止める';setTimeout(()=>{$('vTry').textContent='振動テスト（5秒）'},5000)}};
 if(!navigator.vibrate)$('vNote').textContent='このブラウザは振動に対応していません。iPhoneはBrrrowserなどの振動対応ブラウザで開くか、下の「iPhoneで振動させる」（ショートカット連携）を使ってください。';
 vDraw();
-const alertOn=(title,msg)=>{$('alT').textContent=title;$('alM').textContent=msg||'';const a=$('alert');a.className='on '+S.flash;if(S.vib)vibStart(S.vLen)};
-$('alStop').onclick=()=>{$('alert').className='';vibStop()};
+const alertOn=(title,msg)=>{$('alT').textContent=title;$('alM').textContent=msg||'';const a=$('alert');a.className='on '+S.flash;if(S.vib)vibStart(S.vLen);catWake()};
+$('alStop').onclick=()=>{$('alert').className='';vibStop();catSay('……起きたよ。仕方ない',3000)};
 
+/* 看板猫 */
+const CAT=window.CAT||'';
+document.querySelectorAll('.cat img').forEach(i=>i.src=CAT);
+const GRUMBLE=['まだ、早いんじゃないか？','……あと5分だけ','起きてる、起きてるって','震わせるなよ…','はいはい、わかったよ','もう時間か。早すぎだろ','夢の途中だったのに'];
+let catT=null;
+const catIdle=()=>(tRun()||S.alarms.some(a=>a.on))?'Zzz…':'';
+const catSet=t=>document.querySelectorAll('.cat:not(#alCat) .say').forEach(e=>{if(t)e.textContent=t;e.classList.toggle('on',!!t)});
+const catSay=(t,ms=4000)=>{clearTimeout(catT);catSet(t);catT=setTimeout(()=>catSet(catIdle()),ms)};
+const catWake=()=>{const c=$('alCat');c.classList.remove('awake');void c.offsetWidth;c.classList.add('awake');const b=c.querySelector('.say');b.textContent=GRUMBLE[Math.floor(Math.random()*GRUMBLE.length)];b.classList.add('on')};
 /* 時計 */
 const fmtClock=d=>{let h=d.getHours(),ap='';if(!S.h24){ap=h<12?'午前 ':'午後 ';h=h%12||12}return{ap,h,m:pad(d.getMinutes()),s:pad(d.getSeconds())}};
 const left=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h}時間${m%60}分`:`${m}分`};
@@ -308,9 +332,9 @@ const tDraw=()=>{const r=tRemain();$('tDisp').textContent=fmtDur(r);$('tRing').s
   $('tGo').textContent=tRun()?'一時停止':(S.tLeft<S.tDur&&S.tLeft>0?'再開':'スタート');
   $('tVib').href=vUrl(r/1000);$('tVib').textContent=tRun()?'残り時間で振動予約':'振動予約つきでスタート';const e=tRun()?new Date(S.tEndAt):null;$('tEnd').textContent=e?`${pad(e.getHours())}:${pad(e.getMinutes())} に終了${S.tLabel?'・'+S.tLabel:''}`:(S.tLabel||'\u00a0')};
 const tSet=(ms,label)=>{S.tEndAt=0;S.tDur=S.tLeft=Math.max(1000,ms);if(label!==undefined)S.tLabel=label;save();tDraw()};
-$('tGo').onclick=()=>{if(tRun()){S.tLeft=tRemain();S.tEndAt=0}else{if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft}save();tDraw()};
-$('tVib').onclick=()=>{if(!tRun()){if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft;save();tDraw()}};
-$('tReset').onclick=()=>{S.tEndAt=0;S.tLeft=S.tDur;save();tDraw()};
+$('tGo').onclick=()=>{if(tRun()){S.tLeft=tRemain();S.tEndAt=0}else{if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft;catSay('後で起こしてくれ')}save();tDraw()};
+$('tVib').onclick=()=>{if(!tRun()){if(S.tLeft<=0)S.tLeft=S.tDur;S.tEndAt=Date.now()+S.tLeft;save();tDraw();catSay('後で起こしてくれ')}};
+$('tReset').onclick=()=>{S.tEndAt=0;S.tLeft=S.tDur;save();tDraw();catSay(catIdle(),10)};
 const adds=[['+30秒',30],['+1分',60],['+5分',300],['+10分',600]];
 $('tAdd').innerHTML=adds.map(([n,s])=>`<button data-s="${s}">${n}</button>`).join('');
 $('tAdd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ms=+b.dataset.s*1000;if(tRun()){S.tEndAt+=ms;S.tDur+=ms}else{S.tLeft+=ms;S.tDur=Math.max(S.tDur,S.tLeft)}save();tDraw()};
@@ -326,9 +350,9 @@ const aDraw=()=>{const L=$('aList');if(!S.alarms.length){L.innerHTML='<div class
     const el=document.createElement('div');el.className='al'+(a.on?'':' off');
     el.innerHTML=`<div class="t num"></div><div class="m"><b></b><span></span></div><a class="btn vonly" style="padding:0 10px;font-size:14px">振動予約</a><input type="checkbox" class="sw" aria-label="オン・オフ"><button class="del" aria-label="削除">✕</button>`;
     el.querySelector('.t').textContent=a.time;el.querySelector('b').textContent=a.label||'アラーム';el.querySelector('span').textContent=a.on?'あと'+left(t-now):'オフ';
-    const va=el.querySelector('a');va.href=vUrl((t-Date.now())/1000);va.onclick=()=>{va.href=vUrl((t-Date.now())/1000)};const c=el.querySelector('input');c.checked=a.on;c.onchange=()=>{a.on=c.checked;a.last='';save();aDraw()};
+    const va=el.querySelector('a');va.href=vUrl((t-Date.now())/1000);va.onclick=()=>{va.href=vUrl((t-Date.now())/1000)};const c=el.querySelector('input');c.checked=a.on;c.onchange=()=>{a.on=c.checked;a.last='';save();aDraw();if(a.on)catSay('後で起こしてくれ');else catSay(catIdle(),10)};
     el.querySelector('.del').onclick=()=>{S.alarms=S.alarms.filter(x=>x!==a);save();aDraw()};L.appendChild(el)})};
-$('aForm').addEventListener('submit',e=>{e.preventDefault();const t=$('aTime').value;if(!t)return;S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true,last:''});$('aLabel').value='';save();aDraw()});
+$('aForm').addEventListener('submit',e=>{e.preventDefault();const t=$('aTime').value;if(!t)return;S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true,last:''});$('aLabel').value='';save();aDraw();catSay('後で起こしてくれ')});
 
 /* ストップウォッチ */
 const swEl=()=>S.swAcc+(S.swStart?Date.now()-S.swStart:0);
@@ -360,6 +384,7 @@ function tick(){const now=new Date();const c=fmtClock(now);
 const loop=()=>{tick();requestAnimationFrame(loop)};
 show(S.tab);aDraw();tDraw();swBtns();lapsDraw();
 const nt=new Date(Date.now()+600000);$('aTime').value=`${pad(nt.getHours())}:${pad(nt.getMinutes())}`;
+catSet(catIdle());
 loop();setInterval(tick,1000);
 }
 </script>
