@@ -69,6 +69,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 </style>
 <main>
 <section class="view on" id="v-clock">
+  <div class="cat top"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <div class="face">
     <div class="ring">
       <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/><g id="secDots"></g></svg>
@@ -79,7 +80,6 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
     </div>
   </div>
   <div class="chips" id="cChips"></div>
-  <div class="cat"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <style>
   .vib{background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;margin-top:18px}
   .vib h3{margin:0 0 4px;font-size:18px}
@@ -140,6 +140,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 @keyframes wake{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}70%{transform:rotate(4deg)}}
 #alert .cat .say{background:#fff;color:#1a0c08;border-color:#fff}
 #alert .cat img{width:min(56vw,240px)}
+.cat.top{margin:4px auto 0}.cat.top img{width:min(44vw,180px)}
 </style>
 <style>
 .ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}
@@ -151,6 +152,7 @@ h2{font-size:15px;color:var(--mute);margin:20px 0 8px;font-weight:700}
 .row input{width:84px;text-align:center}
 </style>
 <section class="view" id="v-timer">
+  <div class="cat top"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <div class="face">
     <div class="ring">
       <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="tRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="0"/></svg>
@@ -160,7 +162,6 @@ h2{font-size:15px;color:var(--mute);margin:20px 0 8px;font-weight:700}
       </div>
     </div>
   </div>
-  <div class="cat"><div class="say"></div><img alt="ねむそうな猫" src=""></div>
   <div class="ctl">
     <button class="pri" id="tGo">スタート</button>
     <button id="tReset">リセット</button>
