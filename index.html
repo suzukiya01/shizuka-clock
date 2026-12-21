@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f0f7,#15111b);--card:light-dark(#ffffff,#221b2b);--line:light-dark(#e2d9ea,#352b40);--ink:light-dark(#1b1422,#f2edf6);--mute:light-dark(#6d6377,#a99db5);--acc:#ff6f4f;--sup:light-dark(#5b3f8c,#b79cf0)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121212);--card:light-dark(#ffffff,#1d1d1f);--line:light-dark(#e3e3e0,#2e2e31);--ink:light-dark(#1a1a1a,#f2f2f0);--mute:light-dark(#66666b,#a3a3a8);--acc:#ff6f4f;--sup:light-dark(#2b2b2e,#e6e6e3)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -47,12 +47,11 @@ main{max-width:760px;margin:0 auto;padding:8px 16px 110px}
 .view{display:none}.view.on{display:block}
 .face{display:grid;place-items:center;padding:18px 0 8px;position:relative}
 .ring{width:min(78vw,380px);aspect-ratio:1;position:relative;display:grid;place-items:center}
-.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .ring circle{fill:none;stroke-width:5}
-.ring .tr{stroke:var(--line)}.ring .pg{stroke:var(--acc);stroke-linecap:butt;transition:stroke-dashoffset .3s linear}
-.ring #secTicks line{stroke:var(--bg);stroke-linecap:butt}
-.ring .head{fill:var(--card);stroke:var(--acc);stroke-width:1.8}
+.ring .tr{stroke:var(--line)}.ring .pg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
 #secRing{transition:none}
+.ring #secDots circle{fill:var(--mute);stroke:none;opacity:.55}
 .big{font-size:clamp(64px,19vw,112px);font-weight:500;line-height:1}
 .big small{font-size:.36em;color:var(--mute);font-weight:300;margin-left:4px}
 .sub{color:var(--mute);font-size:17px;text-align:center;margin-top:6px}
@@ -72,7 +71,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 <section class="view on" id="v-clock">
   <div class="face">
     <div class="ring">
-      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/><g id="secTicks"></g><circle id="secHead" class="head" cx="96" cy="50" r="3.4"/></svg>
+      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/><g id="secDots"></g></svg>
       <div>
         <div class="big num" id="cTime">--:--</div>
         <div class="sub" id="cDate"></div>
@@ -340,15 +339,14 @@ const lapsDraw=()=>{const d=S.laps.map((t,i)=>t-(S.laps[i-1]||0));const mx=Math.
 $('swGo').onclick=()=>{if(S.swStart){S.swAcc+=Date.now()-S.swStart;S.swStart=0}else S.swStart=Date.now();save();swBtns()};
 $('swLap').onclick=()=>{if(S.swStart)S.laps.push(swEl());else{S.swAcc=0;S.laps=[]}save();swBtns();lapsDraw()};
 
-/* 秒の目盛（リングに細い切れ目を入れる。5秒ごとは少し太く） */
-$('secTicks').innerHTML=Array.from({length:60},(_,i)=>{const a=i/60*2*Math.PI,c=Math.cos(a),s=Math.sin(a),w=i%15===0?1.6:i%5===0?1.1:0.45;return`<line x1="${(50+43.2*c).toFixed(2)}" y1="${(50+43.2*s).toFixed(2)}" x2="${(50+48.8*c).toFixed(2)}" y2="${(50+48.8*s).toFixed(2)}" stroke-width="${w}"/>`}).join('');
+/* 0・15・30・45秒の位置に、リングの外側へ小さな点 */
+$('secDots').innerHTML=[0,1,2,3].map(i=>{const a=i/4*2*Math.PI;return`<circle cx="${(50+50.6*Math.cos(a)).toFixed(2)}" cy="${(50+50.6*Math.sin(a)).toFixed(2)}" r="0.7"/>`}).join('');
 /* 毎フレーム */
 let lastMin=-1;
 function tick(){const now=new Date();const c=fmtClock(now);
   $('cTime').innerHTML=`${c.ap?'<small style="margin:0 4px 0 0">'+c.ap.trim()+'</small>':''}${c.h}:${c.m}${S.sec?'<small>'+c.s+'</small>':''}`;
   $('cDate').textContent=`${now.getMonth()+1}月${now.getDate()}日（${W[now.getDay()]}）`;
-  const sf=(now.getSeconds()+now.getMilliseconds()/1000)/60;$('secRing').style.strokeDashoffset=C*(1-sf);
-  const ha=sf*2*Math.PI;$('secHead').setAttribute('cx',(50+46*Math.cos(ha)).toFixed(2));$('secHead').setAttribute('cy',(50+46*Math.sin(ha)).toFixed(2));
+  $('secRing').style.strokeDashoffset=C*(1-(now.getSeconds()+now.getMilliseconds()/1000)/60);
   const ch=[];const na=nextAlarm(now);if(na)ch.push(`アラーム <b class="num">${na.a.time}</b>（あと${left(na.t-now)}）`);
   if(tRun())ch.push(`タイマー残り <b class="num">${fmtDur(tRemain())}</b>`);if(S.swStart)ch.push('ストップウォッチ計測中');
   $('cChips').innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join('');
