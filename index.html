@@ -49,7 +49,10 @@ main{max-width:760px;margin:0 auto;padding:8px 16px 110px}
 .ring{width:min(78vw,380px);aspect-ratio:1;position:relative;display:grid;place-items:center}
 .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:5}
-.ring .tr{stroke:var(--line)}.ring .pg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.ring .tr{stroke:var(--line)}.ring .pg{stroke:var(--acc);stroke-linecap:butt;transition:stroke-dashoffset .3s linear}
+.ring #secTicks line{stroke:var(--bg);stroke-linecap:butt}
+.ring .head{fill:var(--card);stroke:var(--acc);stroke-width:1.8}
+#secRing{transition:none}
 .big{font-size:clamp(64px,19vw,112px);font-weight:500;line-height:1}
 .big small{font-size:.36em;color:var(--mute);font-weight:300;margin-left:4px}
 .sub{color:var(--mute);font-size:17px;text-align:center;margin-top:6px}
@@ -69,7 +72,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 <section class="view on" id="v-clock">
   <div class="face">
     <div class="ring">
-      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+      <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="secRing" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/><g id="secTicks"></g><circle id="secHead" class="head" cx="96" cy="50" r="3.4"/></svg>
       <div>
         <div class="big num" id="cTime">--:--</div>
         <div class="sub" id="cDate"></div>
@@ -337,12 +340,15 @@ const lapsDraw=()=>{const d=S.laps.map((t,i)=>t-(S.laps[i-1]||0));const mx=Math.
 $('swGo').onclick=()=>{if(S.swStart){S.swAcc+=Date.now()-S.swStart;S.swStart=0}else S.swStart=Date.now();save();swBtns()};
 $('swLap').onclick=()=>{if(S.swStart)S.laps.push(swEl());else{S.swAcc=0;S.laps=[]}save();swBtns();lapsDraw()};
 
+/* 秒の目盛（リングに細い切れ目を入れる。5秒ごとは少し太く） */
+$('secTicks').innerHTML=Array.from({length:60},(_,i)=>{const a=i/60*2*Math.PI,c=Math.cos(a),s=Math.sin(a),w=i%15===0?1.6:i%5===0?1.1:0.45;return`<line x1="${(50+43.2*c).toFixed(2)}" y1="${(50+43.2*s).toFixed(2)}" x2="${(50+48.8*c).toFixed(2)}" y2="${(50+48.8*s).toFixed(2)}" stroke-width="${w}"/>`}).join('');
 /* 毎フレーム */
 let lastMin=-1;
 function tick(){const now=new Date();const c=fmtClock(now);
   $('cTime').innerHTML=`${c.ap?'<small style="margin:0 4px 0 0">'+c.ap.trim()+'</small>':''}${c.h}:${c.m}${S.sec?'<small>'+c.s+'</small>':''}`;
   $('cDate').textContent=`${now.getMonth()+1}月${now.getDate()}日（${W[now.getDay()]}）`;
-  $('secRing').style.strokeDashoffset=C*(1-(now.getSeconds()+now.getMilliseconds()/1000)/60);
+  const sf=(now.getSeconds()+now.getMilliseconds()/1000)/60;$('secRing').style.strokeDashoffset=C*(1-sf);
+  const ha=sf*2*Math.PI;$('secHead').setAttribute('cx',(50+46*Math.cos(ha)).toFixed(2));$('secHead').setAttribute('cy',(50+46*Math.sin(ha)).toFixed(2));
   const ch=[];const na=nextAlarm(now);if(na)ch.push(`アラーム <b class="num">${na.a.time}</b>（あと${left(na.t-now)}）`);
   if(tRun())ch.push(`タイマー残り <b class="num">${fmtDur(tRemain())}</b>`);if(S.swStart)ch.push('ストップウォッチ計測中');
   $('cChips').innerHTML=ch.map(x=>`<span class="chip">${x}</span>`).join('');
